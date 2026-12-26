@@ -69,13 +69,16 @@ img.ph{max-width:100%;border-radius:12px;max-height:260px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{.top,.tabs,.btn{display:none}body{background:#fff;color:#000}}
 .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.acts2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}.acts2 .btn{padding-inline:4px;font-size:15px;white-space:nowrap}
+.acts2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.acts2 .btn{padding-inline:4px;font-size:15px;white-space:nowrap}
 .card>.btn.wide{margin-top:8px}.card>.fld+.btn,.card>.fld+.grid,.card>.grid{margin-top:10px}
 .exr{display:grid;grid-template-columns:5em minmax(0,1fr) minmax(0,1.2fr);gap:8px;align-items:center}.exr>b{font-size:14px}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}.thumbs button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0;overflow:hidden;aspect-ratio:3/4}.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .zoom{overflow:auto;max-height:68dvh;border-radius:12px;background:#000}.zoom img{display:block;width:100%}.zoom.big img{width:240%;max-width:none}
 .stt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.stt th,.stt td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.stt th{color:var(--mut);font-weight:600}.stt th:nth-child(-n+2),.stt td:nth-child(-n+2){text-align:left}.stt td:nth-child(2){white-space:normal;min-width:9em}.scroll{overflow-x:auto}
 .lock{min-height:100dvh;display:grid;align-content:center;max-width:420px!important;padding-bottom:14px}.lock .card{padding:22px 18px}.lockh{text-align:center}.lockh .ic{width:44px;height:44px;color:var(--gold)}.lockh h1{font-size:24px}.lock summary{min-height:44px;display:flex;align-items:center;cursor:pointer}@media(min-width:900px){#app:has(.lock){padding-left:0}}
+.blk{padding:4px 14px 12px}.blk+.blk{border-top:2px solid var(--line);padding-top:10px}
+.blk{padding-inline:10px}.blk .stt th,.blk .stt td{padding-inline:4px}.blk .stt td:nth-child(2){min-width:7em;overflow-wrap:anywhere}
+.y12{grid-template-columns:repeat(12,1fr);gap:3px}.y12 .cb{gap:1px}.yr td:nth-child(2){min-width:0;white-space:nowrap;text-align:right}.yr th:nth-child(2){text-align:right}.lnk{border:0;background:none;color:var(--gold);font-weight:700;min-height:40px;padding:0 4px;text-decoration:underline}@media(min-width:900px){.acts2{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 <script>{const b=location.href.split('#')[0].replace(/[^/]*$/,''),m={"name":"屏幕生意管家","short_name":"屏幕生意","lang":"zh-CN","start_url":"./","scope":"./","display":"standalone","background_color":"#0d1626","theme_color":"#0d1626","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]};m.start_url=m.scope=b;m.icons.forEach(i=>i.src=b+i.src);const l=document.createElement('link');l.rel='manifest';l.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(m));document.head.append(l)}</script>
 </head>
@@ -3014,7 +3017,7 @@ function statement(L, { customerId, currency, month }) {
     const one = (type, x) => add('back', a.date, a.ts, type, { no: a.no || '', name: i.modelName, ...x });
     if (i.refund && i.bal) one('退货减款', { qty: i.refund, unit: r2(i.credit / i.refund), due: -r2(i.credit), note: i.info || '' });
     for (const src of ['ex', 'cut']) for (const [k] of EX) { const e = i[src]?.[k]; if (e?.q > 0) one('售后·' + FEE[k], { qty: e.q, unit: e.p || null, due: r2(e.q * (e.p || 0)), note: [k === 'free' ? '已换' : k === 'other' ? i.otherNote : FEE[k], i.info].filter(Boolean).join('；') }); }
-    if (i.reject) one('退回客户', { qty: i.reject, note: ['不能售后，已退回', i.rejectWhy].filter(Boolean).join('：') }); if (i.pending) one('处理中', { qty: i.pending, note: '待处理' });
+    if (i.reject) one('退回客户', { qty: i.reject, note: i.rejectWhy ? (/返回|退回/.test(i.rejectWhy) ? '' : '已退回：') + i.rejectWhy : '不能售后，已退回' }); if (i.pending) one('处理中', { qty: i.pending, note: '待处理' });
   }
   ev.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ts - b.ts);
   const open = r2(sum(ev.filter(e => e.date < from), e => e.due - e.paid)), rows = ev.filter(e => e.date >= from && e.date <= to); let bal = open; for (const r of rows) r.balance = bal = r2(bal + r.due - r.paid);
@@ -3030,16 +3033,23 @@ function statements(L, month, customerId) {
 const months = L => { const s = new Set([L.today.slice(0, 7), ...L.O.map(o => o.date.slice(0, 7)), ...L.O.flatMap(o => o.receipts.map(r => r.date.slice(0, 7))), ...L.afters.map(a => a.date.slice(0, 7))]); return [...s].sort().reverse(); };
 const title = (company, month) => `${company}${+month.slice(5)}月份对账单`;
 const period = m => { const d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate(); return `${m.slice(0, 4)}年${+m.slice(5)}月1日 至 ${+m.slice(5)}月${d}日`; };
-const NB = (r, x = '') => [r.sect === 'back' && !['退货减款'].includes(r.type) && !r.note ? r.type : '', r.mark, r.note, x].filter(Boolean).join('；');
-/** 给 toXLSX 用：版面与档口原本的对账单一致（上半出货、下半退单、最后合计） */
+const NB = (r, x = '') => [r.sect === 'back' && !['退货减款'].includes(r.type) && !r.note ? r.type : '', r.mark, ...String(r.note || '').split('；'), x].filter((v, i, a) => v && a.indexOf(v) === i).join('；');
+/** 三个区块：进单、退单、收款，各自按日期排列。画面、Excel、图片共用 */
+function blocks(s) {
+  const nm = r => (r.name || r.type) + (r.grade ? ' ' + r.grade : '');
+  return [
+    { t: '进单', head: ['日期', '单号', '型号', '数量', '单价', '总价', '备注'], rows: s.sales.map(r => [r.date, String(r.no || ''), nm(r), r.qty ?? '', r.unit ?? '', r.due, NB(r)]), qty: s.qty, sum: s.sale },
+    { t: '退单', head: ['日期', '单号', '型号', '数量', '单价', '总价', '备注'], rows: s.backs.map(r => [r.date, String(r.no || ''), nm(r), r.qty ?? '', r.unit ?? '', r.due, NB(r)]), qty: '', sum: s.back },
+    { t: '收款', head: ['日期', '类别', '收款方式', '', '', '收款金额', '备注'], rows: s.pays.map(r => [r.date, r.type, r.note || '', '', '', r.paid, r.no ? '单号 ' + r.no : '']), qty: '', sum: s.paid },
+  ];
+}
+/** 给 toXLSX 用：三个区块由上到下，最后合计 */
 function sheetOf(s, company) {
-  const H = ['日期', '单号', '型号', '数量', '单价', '总价', '现金单/箱提不保', '收款方式', '已收款金额', '备注'], rows = [[title(company, s.month)], [`客户：${s.name}`, '', '', `期间：${period(s.month)}`, '', '', '', `币别：${s.currency}`], H], sales = [...(s.open ? [['', '', '上月结余', '', '', s.open, '', '', '', '']] : []), ...s.sales.map(r => [r.date, r.no, r.name + (r.grade ? ' ' + r.grade : ''), r.qty, r.unit ?? '', r.due, r.mark, '', '', r.note])];
-  s.pays.forEach((p, i) => { const r = sales[i] ||= Array(10).fill(''); r[7] = p.note || p.date.slice(2).replace(/-/g, '') + p.type; r[8] = p.paid; });
-  rows.push(...sales, ['', '', '', s.qty || '', '小计：', r2(s.open + s.sale), '', '', s.paid, '']); const e1 = rows.length - 1; rows.push([], ['退单', '单号', '型号', '数量', '单价', '总价', '备注', '', '', '']); const h2 = rows.length - 1;
-  rows.push(...s.backs.map(r => [r.date, r.no, r.name || r.type, r.qty ?? '', r.unit ?? '', r.due, NB(r), '', '', '']), ['', '', '', '', '小计：', s.back, '', '', '', '']); const e2 = rows.length - 1;
-  rows.push([], ['', '', '', '', '', '本月应收货款', '', '', '已收款金额', '剩余未付货款'], ['', '', '', '', '合计：', r2(s.open + s.sale + s.back), '', '', s.paid, s.close]); const e3 = rows.length - 1;
-  rows.push([], ['请核对以上内容，如有不同请告知。'], [], ['供方（签章）：', '', '', '', '', '客户确认（签章）：']);
-  return { name: s.name, rows, doc: { heads: [2, h2, e3 - 1], ranges: [[2, e1], [h2, e2], [e3 - 1, e3]], int: [3], widths: [12, 15, 26, 8, 10, 14, 18, 24, 14, 16] } };
+  const rows = [[title(company, s.month)], [`客户：${s.name}`, '', '', `期间：${period(s.month)}`, '', '', `币别：${s.currency}`]], heads = [], ranges = [], bold = [];
+  for (const b of blocks(s)) { rows.push([], [b.t]); bold.push(rows.length - 1); rows.push(b.head); const at = rows.length - 1; heads.push(at); rows.push(...b.rows, ...(b.rows.length ? [] : [['', '', '本月没有' + b.t, '', '', '', '']]), ['', '', b.t + '小计', b.qty, '', b.sum, '']); bold.push(rows.length - 1); ranges.push([at, rows.length - 1]); }
+  rows.push([], ['合计']); bold.push(rows.length - 1); rows.push(['', '', '上月结余', '进单', '退单', '收款', '剩余未付货款']); const at = rows.length - 1; heads.push(at); rows.push(['', '', s.open, s.sale, s.back, s.paid, s.close]); ranges.push([at, rows.length - 1]); bold.push(rows.length - 1);
+  rows.push([], ['请核对以上内容，如有不同请告知。'], [], ['供方（签章）：', '', '', '客户确认（签章）：']);
+  return { name: s.name, rows, doc: { heads, ranges, bold, int: [], intUntil: at, widths: [13, 17, 30, 13, 13, 15, 30] } };
 }
 function summarySheet(list, company, month) {
   const rows = [[title(company, month) + '（总表）'], [`期间：${period(month)}`], [], ['客户', '币别', '上月结余', '本月销售', '数量', '售后补款', '退货与折让', '本月已付', '月底未付'], ...list.map(s => [s.name, s.currency, s.open, s.sale, s.qty, s.afterFee, s.less, s.paid, s.close])], cur = [...new Set(list.map(s => s.currency))];
@@ -3050,7 +3060,7 @@ function summarySheet(list, company, month) {
 function uniqueNames(sheets) { const used = new Set(); return sheets.map(s => { const b = s.name.replace(/[\[\]:*?/\\']/g, ' ').trim().slice(0, 26) || '客户'; let nm = b, i = 2; while (used.has(nm)) nm = `${b} ${i++}`; used.add(nm); return { ...s, name: nm }; }); }
 
 
-return { period, statement, statements, sheetOf, summarySheet, uniqueNames, months, title };
+return { period, statement, statements, blocks, sheetOf, summarySheet, uniqueNames, months, title };
 })();
 
 /* js/core/files.js */
@@ -3086,9 +3096,9 @@ function toXLSX(sheets) {
     ['_rels/.rels', `${H}<Relationships xmlns="${Q}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
     ['xl/workbook.xml', `${H}<workbook xmlns="${M}" xmlns:r="${R}"><sheets>${sheets.map((s, i) => `<sheet name="${X(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
     ['xl/_rels/workbook.xml.rels', `${H}<Relationships xmlns="${Q}relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${R}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rIdS" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
-    ['xl/styles.xml', `${H}<styleSheet xmlns="${M}"><fonts count="3"><font><sz val="11"/><name val="Microsoft YaHei"/></font><font><b/><sz val="11"/><name val="Microsoft YaHei"/></font><font><b/><sz val="16"/><name val="Microsoft YaHei"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3E7C8"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="7"><xf xfId="0"/><xf fontId="1" xfId="0" applyFont="1"/><xf numFmtId="4" xfId="0" applyNumberFormat="1"/><xf fontId="2" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="4" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/></cellXfs></styleSheet>`],
+    ['xl/styles.xml', `${H}<styleSheet xmlns="${M}"><fonts count="3"><font><sz val="11"/><name val="Microsoft YaHei"/></font><font><b/><sz val="11"/><name val="Microsoft YaHei"/></font><font><b/><sz val="16"/><name val="Microsoft YaHei"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3E7C8"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="9"><xf xfId="0"/><xf fontId="1" xfId="0" applyFont="1"/><xf numFmtId="4" xfId="0" applyNumberFormat="1"/><xf fontId="2" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="4" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/><xf fontId="1" borderId="1" xfId="0" applyFont="1" applyBorder="1"/><xf numFmtId="4" fontId="1" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/></cellXfs></styleSheet>`],
     // s.doc：可打印的单据版式 {heads: 表头行, ranges: 有框线的行范围, int: 整数栏, widths: 各栏宽}；没有 doc 就是一般资料表
-    ...sheets.map((s, i) => { const d = s.doc, grid = y => d && d.ranges.some(([a, b]) => y >= a && y <= b), cols = Math.max(...s.rows.map(r => r.length), 1), sty = (v, x, y) => { const num = typeof v === 'number'; if (!d) return num ? Number.isInteger(v) ? 0 : 2 : y ? 0 : 1; if (y === 0) return 3; if (d.heads.includes(y)) return 4; if (grid(y)) return num && !d.int.includes(x) ? 6 : 5; return num ? 2 : 0; };
+    ...sheets.map((s, i) => { const d = s.doc, grid = y => d && d.ranges.some(([a, b]) => y >= a && y <= b), cols = Math.max(...s.rows.map(r => r.length), 1), sty = (v, x, y) => { const num = typeof v === 'number'; if (!d) return num ? Number.isInteger(v) ? 0 : 2 : y ? 0 : 1; if (y === 0) return 3; if (d.heads.includes(y)) return 4; const b = d.bold?.includes(y); if (grid(y)) return num && !d.int.includes(x) && !(x === 3 && y < d.intUntil) ? b ? 8 : 6 : b ? 7 : 5; return b ? 1 : num ? 2 : 0; };
       return [`xl/worksheets/sheet${i + 1}.xml`, `${H}<worksheet xmlns="${M}">${d ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ''}<sheetViews><sheetView workbookViewId="0">${d ? '' : '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'}</sheetView></sheetViews><cols>${Array.from({ length: cols }, (_, c) => `<col min="${c + 1}" max="${c + 1}" width="${d?.widths?.[c] || 16}" customWidth="1"/>`).join('')}</cols><sheetData>${s.rows.map((r, y) => `<row r="${y + 1}"${d && !y ? ' ht="30" customHeight="1"' : ''}>${(grid(y) ? Array.from({ length: cols }, (_, x) => r[x] ?? '') : r).map((v, x) => { const at = col(x) + (y + 1), st = sty(v, x, y); return v == null || v === '' ? grid(y) ? `<c r="${at}" s="${st}"/>` : '' : typeof v === 'number' && Number.isFinite(v) ? `<c r="${at}" s="${st}"><v>${v}</v></c>` : `<c r="${at}" t="inlineStr" s="${st}"><is><t xml:space="preserve">${X(v)}</t></is></c>`; }).join('')}</row>`).join('')}</sheetData>${d ? `<mergeCells count="1"><mergeCell ref="A1:${col(cols - 1)}1"/></mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" fitToHeight="0"/>` : ''}</worksheet>`]; }),
   ]);
 }
@@ -3103,7 +3113,7 @@ const { A, L, views, h, ic, go, render, toast, ask, cfg, without, fld, num, area
 const { n, has, r2, money, signed, pct, sum, today, addDays, uid } = m4;
 const { spread } = m9;
 const { allocate, sellable, afterInfo, EX } = m6;
-const { statements, months, title, period, sheetOf, summarySheet, uniqueNames } = m14;
+const { statements, months, title, period, blocks, sheetOf, summarySheet, uniqueNames } = m14;
 const { toXLSX } = m15;
 const { pickModel, modelBtn, acctOpts, rateNow, rateNote, custName } = m10;
 const { need, person, readPhoto } = m8;
@@ -3244,8 +3254,8 @@ views.statement = {
       ${wait ? h`<div class="note est">${ic('warn')}这个月还有 ${wait} 天的流水账没核对，建议对完再发给客户。${btn('去核对', 'go', 'daybook', 'sm')}</div>` : ''}${now ? h`<p class="mut sm">这个月还没结束，数字会继续变动。</p>` : ''}
       <h2>${title(company(), f.m)}</h2>
       ${list.length ? h`<div class="btns">${btn('导出 Excel', 'xlsx', '', 'pri', 'save')}${btn(f.c ? '导出图片' : '导出总表图片', 'img', '', '', 'cam')}</div><p class="mut sm">${f.c ? '只有这位客户的内容，不含进价和盈利，可以直接发给客户。' : '含所有客户，每位一张工作表，留着自己看。要发给客户，请先在上面选那位客户再导出。'}</p>` : empty('这个月没有往来。')}
-      ${list.map(s => h`<div class="card" data-k="${s.customerId + s.currency}"><div class="row"><h3>${s.name}</h3><span class="sp"></span>${tag(s.currency)}</div>${kv('上月结余', money(s.open, s.currency))}${kv('本月销售', money(s.sale, s.currency), '', `${s.qty} 片`)}${s.afterFee ? kv('售后补款', money(s.afterFee, s.currency)) : ''}${s.less ? kv('退货与折让', money(-s.less, s.currency)) : ''}${kv('本月已付', money(s.paid, s.currency), 'good')}${kv(s.close < 0 ? '月底多付' : '月底未付', money(Math.abs(s.close), s.currency), s.close > 0 ? 'est' : 'good')}
-        <details class="more"><summary>看明细（${s.rows.length} 笔）${ic('next')}</summary><div class="scroll"><table class="stt"><thead><tr><th>日期</th><th>内容</th><th>数量</th><th>应付</th><th>已付</th><th>结余</th></tr></thead><tbody>${s.rows.map(r => h`<tr><td>${r.date.slice(5)}</td><td>${r.type} ${r.name}${r.note ? h`<small>${r.note}</small>` : ''}</td><td>${r.qty ?? ''}</td><td>${r.due ? money(r.due, s.currency) : ''}</td><td>${r.paid ? money(r.paid, s.currency) : ''}</td><td>${money(r.balance, s.currency)}</td></tr>`)}</tbody></table></div></details>${f.c ? '' : btn('只看这位客户', 'only', s.customerId, 'ghost sm')}</div>`)}
+      ${list.map(s => h`<div class="card" data-k="${s.customerId + s.currency}"><div class="row"><h3>${s.name}</h3><span class="sp"></span>${tag(s.currency)}</div>${kv('上月结余', money(s.open, s.currency))}${kv('进单', money(s.sale, s.currency), '', `${s.sales.length} 笔 · ${s.qty} 片`)}${kv('退单', money(s.back, s.currency), '', `${s.backs.length} 笔`)}${kv('收款', money(s.paid, s.currency), 'good', `${s.pays.length} 笔`)}${kv(s.close < 0 ? '月底多付' : '月底未付', money(Math.abs(s.close), s.currency), s.close > 0 ? 'est' : 'good')}
+        <details class="more"><summary>看明细（${s.rows.length} 笔）${ic('next')}</summary>${blocks(s).map(b => h`<div class="blk"><div class="row"><h4>${b.t}</h4><span class="sp"></span><b>${money(b.sum, s.currency)}</b></div>${b.rows.length ? h`<div class="scroll"><table class="stt"><thead><tr><th>日期</th><th>${b.t === '收款' ? '收款方式' : '型号'}</th>${b.t === '收款' ? '' : h`<th>数量</th><th>单价</th>`}<th>金额</th></tr></thead><tbody>${b.rows.map(r => h`<tr><td>${r[0].slice(5)}</td><td>${r[2] || r[1]}${r[6] ? h`<small>${r[6]}</small>` : ''}</td>${b.t === '收款' ? '' : h`<td>${r[3]}</td><td>${r[4]}</td>`}<td>${nf(r[5])}</td></tr>`)}</tbody></table></div>` : h`<p class="mut sm">本月没有${b.t}</p>`}</div>`)}</details>${f.c ? '' : btn('只看这位客户', 'only', s.customerId, 'ghost sm')}</div>`)}
       ${btn('导入档口对账单 Excel', 'go', 'importx', '', 'up')}${more('公司名称', h`${fld('印在对账单标题上', 'co', { ph: company(), cls: 'wide' })}<button type="button" class="btn wide" data-a="co">保存名称</button>`)}</div>`;
   },
   acts: {
@@ -3257,23 +3267,22 @@ views.statement = {
 const fname = (f, ls) => title(company(), f.m) + (f.c && ls[0] ? '-' + ls[0].name.replace(/[\\/:*?"<>|]/g, ' ') : '');
 
 /* 图片版：白底黑字，适合微信直接看 */
-function sheetCanvas(head, cols, rows, foot) {
+function sheetCanvas(head, cols, rows, foot, secs) {
   const W = 1240, P = 48, rh = 46, c = document.createElement('canvas'), H = 200 + (rows.length + 1) * rh + foot.length * 40 + 60; c.width = W; c.height = H; const g = c.getContext('2d'), F = '"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif', tw = sum(cols, x => x[1]), k = (W - P * 2) / tw;
   g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#14213a'; g.textBaseline = 'middle'; const text = (t, x, y, w, al, font) => { let z = +/(\d+)px/.exec(font)[1]; g.font = font; while (g.measureText(t).width > w && z > 13) g.font = font.replace(/\d+px/, --z + 'px'); g.textAlign = al; g.fillText(t, x, y, w); };
   text(head[0], W / 2, 62, W - P * 2, 'center', `700 40px ${F}`); text(head[1], P, 128, 560, 'left', `600 24px ${F}`); text(head[2], W - P, 128, 560, 'right', `22px ${F}`);
   const line = (cells, y, o = {}) => { if (o.bg) { g.fillStyle = o.bg; g.fillRect(P, y, W - P * 2, rh); g.fillStyle = '#14213a'; } let x = P; cells.forEach((v, i) => { const w = cols[i][1] * k, r = cols[i][2]; g.strokeStyle = '#c9c2ae'; g.strokeRect(x, y, w, rh); text(String(v ?? ''), r ? x + w - 8 : x + 8, y + rh / 2 + 1, w - 14, r ? 'right' : 'left', `${o.b ? 700 : 400} 21px ${F}`); x += w; }); };
-  let y = 164; line(cols.map(x => x[0]), y, { bg: '#f3e7c8', b: 1 }); y += rh; rows.forEach(r => { line(r.c, y, { b: r.b, bg: r.b ? '#faf6ea' : '' }); y += rh; }); y += 34; foot.forEach(t => { text(t[0], P, y, W - P * 2, 'left', `${t[1] ? '700 26px' : '21px'} ${F}`); y += 40; }); return c;
+  let y = 164; if (!secs) { line(cols.map(x => x[0]), y, { bg: '#f3e7c8', b: 1 }); y += rh; } rows.forEach(r => { if (r.gap) { y += 22; return; } if (r.t) { text(r.t, P, y + rh / 2, 500, 'left', `700 26px ${F}`); y += rh; return; } if (r.head) { line(r.head, y, { bg: '#f3e7c8', b: 1 }); y += rh; return; } line(r.c, y, { b: r.b, bg: r.b ? '#faf6ea' : '' }); y += rh; }); y += 34; foot.forEach(t => { text(t[0], P, y, W - P * 2, 'left', `${t[1] ? '700 26px' : '21px'} ${F}`); y += 40; }); return c;
 }
 const nf = v => v === '' || v == null ? '' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
 function pages(s) {
-  const C = [['日期', 9], ['单号', 14], ['型号', 27], ['数量', 8, 1], ['单价', 10, 1], ['总价', 14, 1], ['备注', 26]], one = r => ({ c: [r.date.slice(5), String(r.no || ''), (r.name || r.type) + (r.grade ? ' ' + r.grade : ''), nf(r.qty), nf(r.unit), nf(r.due), [r.mark, r.note].filter(Boolean).join('；')] }), sec = (t, v, q = '') => ({ b: 1, c: ['', '', t, nf(q), '', nf(v), ''] });
-  const all = [...(s.open ? [sec('上月结余', s.open)] : []), ...s.sales.map(one), sec('出货小计', s.sale, s.qty), ...(s.backs.length ? [...s.backs.map(one), sec('退单小计', s.back)] : []), ...(s.pays.length ? [...s.pays.map(p => ({ c: [p.date.slice(5), '', p.type, '', '', nf(p.paid), p.note] })), sec('收款小计', s.paid)] : [])], N = 55, out = [], total = Math.ceil(all.length / N);
-  for (let i = 0; i < total; i++) { const last = i === total - 1; out.push(sheetCanvas([title(company(), s.month), `客户：${s.name}`, `${period(s.month)}　${s.currency}${total > 1 ? `　第 ${i + 1}/${total} 页` : ''}`], C, all.slice(i * N, i * N + N), last ? [[`应收货款 ${money(r2(s.open + s.sale + s.back), s.currency)}　－　已收 ${money(s.paid, s.currency)}`], [s.close < 0 ? `多付：${money(-s.close, s.currency)}` : `剩余未付货款：${money(s.close, s.currency)}`, 1], ['请核对以上内容，如有不同请告知。']] : [['（续下页）']])); }
-  return out;
+  const C = [['日期', 9], ['单号', 14], ['型号', 27], ['数量', 8, 1], ['单价', 10, 1], ['总价', 14, 1], ['备注', 26]], all = blocks(s).flatMap((b, i) => [...(i ? [{ gap: 1 }] : []), { t: b.t }, { head: b.head }, ...(b.rows.length ? b.rows.map(r => ({ c: [r[0].slice(5), r[1], r[2], nf(r[3]), nf(r[4]), nf(r[5]), r[6]] })) : [{ c: ['', '', '本月没有' + b.t, '', '', '', ''] }]), { b: 1, c: ['', '', b.t + '小计', nf(b.qty), '', nf(b.sum), ''] }]);
+  const N = 60, chunks = []; let cur = [], hd = null; for (const r of all) { if (cur.length >= N && r.c) { chunks.push(cur); cur = [{ t: hd.t + '（续）' }, { head: hd.head }]; } if (r.t) hd = { t: r.t }; if (r.head) hd.head = r.head; cur.push(r); } chunks.push(cur);
+  return chunks.map((rows, i) => sheetCanvas([title(company(), s.month), `客户：${s.name}`, `${period(s.month)}　${s.currency}${chunks.length > 1 ? `　第 ${i + 1}/${chunks.length} 页` : ''}`], C, rows, i === chunks.length - 1 ? [[`${s.open ? `上月结余 ${money(s.open, s.currency)}　` : ''}进单 ${money(s.sale, s.currency)}　退单 ${money(s.back, s.currency)}　收款 ${money(s.paid, s.currency)}`], [s.close < 0 ? `多付：${money(-s.close, s.currency)}` : `剩余未付货款：${money(s.close, s.currency)}`, 1], ['请核对以上内容，如有不同请告知。']] : [['（续下页）']], true));
 }
 const drawSummary = (ls, m) => sheetCanvas([title(company(), m) + '（总表）', '全部客户', period(m)], [['客户', 20], ['币别', 7], ['上月结余', 13, 1], ['本月销售', 13, 1], ['数量', 8, 1], ['售后补款', 12, 1], ['退货与折让', 12, 1], ['本月已付', 13, 1], ['月底未付', 13, 1]], ls.map(s => ({ c: [s.name, s.currency, ...[s.open, s.sale, s.qty, s.afterFee, s.less, s.paid, s.close].map(nf)] })), [['内部使用，含所有客户资料，请不要转发给客户。', 1]]);
 
-return { afterText, dayOf, unchecked };
+return { afterText, dayOf, sheetCanvas, unchecked };
 })();
 
 /* js/views/importx.js */
@@ -3317,8 +3326,103 @@ views.importx = {
 return {  };
 })();
 
-/* js/core/lock-default.js */
+/* js/core/report.js */
 const m18 = (() => {
+// 整盘生意的流水账与月 / 年统整（自己看的，含盈利）
+const { sum, r2 } = m4;
+const { statements } = m14;
+const KIND = { sell: '卖货', back: '退单', recv: '收款', buy: '买货', pay: '付款支出', cash: '其他进出' };
+/** 逐笔流水，按日期由早到晚。金额已折合人民币；back 为负数代表少收 */
+function flow(L, D, from, to) {
+  const out = [], on = d => d >= from && d <= to, cu = id => L.customers[id]?.name || '客户', su = id => L.suppliers[id]?.name || '供应商', ac = id => L.accts[id], rt = id => { const c = ac(id)?.currency; return !c || c === 'CNY' ? 1 : L.R.rate(c) || 1; };
+  const add = (k, date, ts, type, who, text, v, x = {}) => on(date) && out.push({ k, date, ts: ts || 0, type, who, text, v: r2(v), qty: null, href: '', ...x }), bat = {};
+  for (const l of Object.values(L.lots)) add('buy', l.date, l.ts, '买货', su(l.supplierId), l.modelName, l.totalCNY, { qty: l.qty, href: '#lot-' + l.id });
+  for (const o of L.O) {
+    const href = '#order-' + o.id; if (!o.after) add('sell', o.date, o.ts, '卖货', cu(o.customerId), o.lines.map(l => `${l.modelName}${o.lines.length > 1 ? ' ×' + l.qty : ''}`).join('、'), o.gross * o.rate, { qty: sum(o.lines, l => l.qty), no: o.no || '', href });
+    for (const r of o.returns) if (!r.afterId) add('back', r.date, r.ts, '退货减款', cu(o.customerId), o.lines[r.line || 0]?.modelName || '', -(r.credit || 0) * o.rate, { qty: r.qty, href });
+    for (const a of o.adjusts) if (a.kind !== 'after') add('back', a.date, a.ts, a.kind === 'bad' ? '坏账' : '折让', cu(o.customerId), a.reason || '', -a.amount * o.rate, { href });
+    for (const r of o.receipts) { const v = r.gross * r.rate, b = r.bat && bat[r.bat]; if (b) { b.v = r2(b.v + v); continue; } add('recv', r.date, r.ts, r.applied < 0 ? '退款' : '收款', cu(o.customerId), r.way || ac(r.accountId)?.name || '', v, { href: r.bat ? '#customer-' + o.customerId : href }); if (r.bat && on(r.date)) bat[r.bat] = out.at(-1); }
+  }
+  for (const a of L.afters) { const rate = a.rate || 1; add('back', a.date, a.ts, '售后退单', cu(a.customerId), a.items.map(i => i.modelName).filter((v, i, x) => x.indexOf(v) === i).join('、'), (a.charge - a.credit) * rate, { qty: a.qty, no: a.no || '', href: '#after-' + a.id }); }
+  for (const p of D.pay || []) { const l = L.lots[p.purchaseId]; if (l) add('pay', p.date, p.ts, '付供应商', su(l.supplierId), l.modelName, p.amount * l.rate, { href: '#lot-' + l.id }); }
+  for (const r of D.repair || []) if (r.cost) add('pay', r.date, r.ts, '维修费', '', L.repairs[r.id]?.modelName || '', r.cost, { href: '#lot-' + L.repairs[r.id]?.lotId });
+  for (const c of D.cash || []) { const v = c.amount * rt(c.accountId), href = '#account-' + c.accountId; if (c.kind === 'expense') add('pay', c.date, c.ts, c.category || '支出', '', c.note || '', v, { href }); else add('cash', c.date, c.ts, { deposit: '投入资金', withdraw: '提领自用', income: '其他收入' }[c.kind], '', c.note || '', c.kind === 'withdraw' ? -v : v, { href }); }
+  for (const f of L.feeEv) if (f.amount > .004) { const o = L.orders[f.orderId]; add('pay', f.date, 9e15, '手续费与运费', o ? cu(o.customerId) : '', '', f.amount, { href: o ? '#order-' + o.id : '#accounts' }); }
+  return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ts - b.ts);
+}
+const last = m => m + '-31', due = (L, m) => { const c = {}; for (const s of statements(L, m)) c[s.customerId] = (c[s.customerId] || 0) + s.close * (s.currency === 'CNY' ? 1 : L.R.rate(s.currency) || 1); return c; };
+/** 期末客户未付：只加欠我的，多付的客户不抵销别人的欠款 */
+const owed = c => r2(sum(Object.values(c), v => Math.max(0, v)));
+const totals = (L, rows, from, to) => { const t = k => r2(sum(rows.filter(r => r.k === k), r => r.v)), q = k => sum(rows.filter(r => r.k === k), r => r.qty); return { sell: t('sell'), back: t('back'), net: r2(t('sell') + t('back')), recv: t('recv'), buy: t('buy'), pay: t('pay'), cash: t('cash'), qty: q('sell'), backQty: q('back'), buyQty: q('buy'), profit: r2(sum(L.profitEv.filter(e => e.date >= from && e.date <= to), e => e.amount)), noCost: L.O.filter(o => o.noCost && !o.after && o.date >= from && o.date <= to).length, count: rows.length }; };
+/** period：'2026-10'（月）或 '2026'（年） */
+function report(L, D, period) {
+  const year = period.length === 4, from = year ? period + '-01-01' : period + '-01', to = year ? period + '-12-31' : last(period), rows = flow(L, D, from, to), t = totals(L, rows, from, to), nowM = L.today.slice(0, 7);
+  const endM = year ? (period === nowM.slice(0, 4) ? nowM : period + '-12') : period, end = due(L, endM); t.due = owed(end); t.over = r2(sum(Object.values(end), v => Math.max(0, -v)));
+  const months = !year ? [] : Array.from({ length: 12 }, (_, i) => `${period}-${String(i + 1).padStart(2, 0)}`).map(m => { const r = rows.filter(x => x.date.startsWith(m)); return { m, ...totals(L, r, m + '-01', last(m)), due: m <= nowM ? owed(due(L, m)) : null }; });
+  const cs = {}, C = id => cs[id] ||= { id, name: L.customers[id]?.name || '客户', count: 0, qty: 0, sell: 0, back: 0, backQty: 0, recv: 0 }, ms = {}, M = k => ms[k] ||= { name: k, qty: 0, sell: 0, backQty: 0 }, on = d => d >= from && d <= to;
+  for (const o of L.O) {
+    const c = C(o.customerId); if (!o.after && on(o.date)) { c.count++; c.sell += o.gross * o.rate; const all = sum(o.lines, l => l.qty * l.unitPrice); for (const l of o.lines) { c.qty += l.qty; const z = M(l.modelName); z.qty += l.qty; z.sell += all ? o.gross * o.rate * l.qty * l.unitPrice / all : 0; } }
+    for (const r of o.returns) if (!r.afterId && on(r.date)) { c.back -= (r.credit || 0) * o.rate; c.backQty += r.qty; M(o.lines[r.line || 0]?.modelName || '').backQty += r.qty; } for (const a of o.adjusts) if (a.kind !== 'after' && on(a.date)) c.back -= a.amount * o.rate; for (const r of o.receipts) if (on(r.date)) c.recv += r.gross * r.rate;
+  }
+  for (const a of L.afters) if (on(a.date)) { const c = C(a.customerId); c.back += (a.charge - a.credit) * (a.rate || 1); c.backQty += a.qty; for (const i of a.items) if (i.qty) M(i.modelName).backQty += i.qty; }
+  const R = x => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, typeof v === 'number' ? r2(v) : v]));
+  return { period, year, rows, t, months, customers: Object.values(cs).map(c => R({ ...c, due: end[c.id] || 0 })).filter(c => c.sell || c.back || c.recv || Math.abs(c.due) > .004).sort((a, b) => b.sell - a.sell || b.due - a.due), models: Object.values(ms).map(R).filter(m => m.qty || m.backQty).sort((a, b) => b.qty - a.qty) };
+}
+const periods = (L, D) => { const s = new Set([L.today.slice(0, 7)]); for (const r of flow(L, D, '0000', '9999')) s.add(r.date.slice(0, 7)); return [...s].sort().reverse(); };
+const rname = (co, p) => p.length === 4 ? `${co}${p}年度统整表` : `${co}${+p.slice(5)}月份统整表`;
+/** Excel 工作表 */
+function reportSheets(rp, co) {
+  const { t, year } = rp, ti = rname(co, rp.period), span = year ? `${rp.period}年` : `${rp.period.slice(0, 4)}年${+rp.period.slice(5)}月`, tab = (name, sub, head, body, foot, int, widths) => { const rows = [[`${ti}（${sub}）`], [`期间：${span}`], head, ...(body.length ? body : [['没有资料']]), ...(foot ? [foot] : [])]; return { name, rows, doc: { heads: [2], ranges: [[2, rows.length - 1]], bold: foot ? [rows.length - 1] : [], int, widths } }; };
+  const sumRows = [['项目', '金额'], ['卖货', t.sell], ['退单', t.back], ['卖货净额（卖货 + 退单）', t.net], ['收款', t.recv], ['买货', t.buy], ['付供应商、维修、费用', t.pay], ['其他进出', t.cash], ['已实现盈利', t.profit], ['期末客户未付', t.due], ['客户多付（下次可抵）', t.over], ['卖出片数', t.qty], ['退回片数', t.backQty], ['买入片数', t.buyQty]], sh = [{ name: '统整', rows: [[ti], [`期间：${span}`], ...sumRows, [], [t.noCost ? `有 ${t.noCost} 张导入的订单没有进价，盈利没有算进去。` : '外币已折合人民币。']], doc: { heads: [2], ranges: [[2, sumRows.length + 1]], bold: [5, 11], int: [], widths: [30, 18, 14, 14] } }];
+  const mh = ['月份', '卖货', '片数', '退单', '卖货净额', '收款', '买货', '付款支出', '已实现盈利', '月底客户未付'], mr = (n, m) => [n, m.sell, m.qty, m.back, m.net, m.recv, m.buy, m.pay, m.profit, m.due ?? ''];
+  if (year) sh.push(tab('每月统整', '每月', mh, rp.months.map(m => mr(+m.m.slice(5) + '月', m)), mr('全年', t), [2], [9, 14, 9, 13, 14, 14, 14, 14, 14, 15]));
+  const c = rp.customers; sh.push(tab('客户统整', '客户', ['客户', '单数', '片数', '卖货', '退回片数', '退单', '收款', '期末未付', '客户多付'], c.map(x => [x.name, x.count, x.qty, x.sell, x.backQty, x.back, x.recv, Math.max(0, x.due), Math.max(0, -x.due) || '']), ['合计', ...['count', 'qty', 'sell', 'backQty', 'back', 'recv'].map(k => r2(sum(c, x => x[k]))), t.due, t.over || ''], [1, 2, 4], [22, 8, 9, 14, 10, 13, 14, 14, 11]));
+  sh.push(tab('型号统整', '型号', ['型号', '卖出片数', '卖货金额', '平均单价', '退回片数', '退回比例'], rp.models.map(m => [m.name, m.qty, m.sell, m.qty ? r2(m.sell / m.qty) : '', m.backQty, m.qty ? (m.backQty / m.qty * 100).toFixed(1) + '%' : '']), ['合计', sum(rp.models, m => m.qty), r2(sum(rp.models, m => m.sell)), '', sum(rp.models, m => m.backQty), ''], [1, 4], [28, 10, 15, 11, 10, 10]));
+  const K = ['sell', 'back', 'recv', 'buy', 'pay', 'cash']; sh.push(tab('流水账', '逐笔', ['日期', '类别', '对象', '内容', '单号', '片数', ...K.map(k => KIND[k])], rp.rows.map(r => [r.date, r.type, r.who, r.text, String(r.no || ''), r.qty ?? '', ...K.map(k => r.k === k ? r.v : '')]), ['合计', '', '', '', '', '', ...K.map(k => t[k])], [5], [12, 12, 16, 32, 15, 8, 13, 13, 13, 13, 13, 13])); return sh;
+}
+
+return { flow, report, reportSheets, KIND, periods, rname };
+})();
+
+/* js/views/report.js */
+const m17 = (() => {
+// 月 / 年统整表与流水账
+const { A, L, views, h, ic, go, render, cfg, chips, sel, btn, tag, kv, tone, empty, bar, saveFiles } = m5;
+const { r2, sum, money, pct, today } = m4;
+const { report, periods, rname, reportSheets, KIND } = m18;
+const { toXLSX } = m15;
+const { sheetCanvas } = m13;
+const co = () => cfg().company || '华扬科技', get = f => { const k = f.y ? f.year : f.m, d = A.store.data(); return get.d === d && get.k === k + today() ? get.v : (get.d = d, get.k = k + today(), get.v = report(L(), d, k)); }, nf = v => v == null || v === '' ? '' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 }), mm = m => `${m.slice(0, 4)}年${+m.slice(5)}月`;
+views.report = {
+  title: '月年统整表', tab: 'me',
+  init(a) { const ps = periods(L(), A.store.data()), y = /^\d{4}$/.test(a), m = /^\d{4}-\d\d$/.test(a) ? a : ps[0] === today().slice(0, 7) && ps[1] && !report(L(), A.store.data(), ps[0]).rows.length ? ps[1] : ps[0]; return { y, m, year: y ? a : m.slice(0, 4), k: 'all', n: 60 }; },
+  on(f, p) { f.n = 60; if (p === 'm') f.year = f.m.slice(0, 4); },
+  render(f) {
+    const ps = periods(L(), A.store.data()), rp = get(f), { t } = rp, mx = Math.max(1, ...rp.months.map(m => Math.max(m.sell, m.recv))), rows = [...rp.rows].filter(r => f.k === 'all' || r.k === f.k).reverse(), byDay = []; for (const r of rows.slice(0, f.n)) { if (byDay.at(-1)?.d !== r.date) byDay.push({ d: r.date, rs: [] }); byDay.at(-1).rs.push(r); }
+    return h`<div class="stack"><div class="seg"><button data-a="mode" data-v="" class="${f.y ? '' : 'on'}">看一个月</button><button data-a="mode" data-v="1" class="${f.y ? 'on' : ''}">看一整年</button></div>
+      <div class="card grid">${f.y ? sel('年份', 'year', [...new Set(ps.map(p => p.slice(0, 4)))].map(y => [y, y + '年']), { cls: 'wide' }) : sel('月份', 'm', ps.map(p => [p, mm(p)]), { cls: 'wide' })}</div><h2>${rname(co(), rp.period)}</h2>
+      ${rp.rows.length || rp.customers.length ? h`<div class="btns">${btn('下载 Excel', 'xlsx', '', 'pri', 'save')}${btn('下载图片', 'img', '', '', 'cam')}</div><p class="mut sm">含盈利和所有客户，留着自己看，不要转发给客户。</p>
+      <div class="hero"><div class="big2"><div><span>卖货净额</span><b>${money(t.net)}</b><small>卖出 ${t.qty} 片，退回 ${t.backQty} 片</small></div><div><span>收款</span><b class="good">${money(t.recv)}</b></div></div><div class="big2"><div><span>已实现盈利</span><b class="${tone(t.profit)}">${money(t.profit)}</b><small>${t.noCost ? `${t.noCost} 张单没有进价，没算进来` : '已收到钱的部分'}</small></div><div><span>${f.y ? '年底' : '月底'}客户未付</span><b class="est">${money(t.due)}</b>${t.over ? h`<small>另有客户多付 ${money(t.over)}</small>` : ''}</div></div></div>
+      <div class="card"><h3>统整</h3>${kv('卖货', money(t.sell))}${kv('退单', money(t.back), t.back < 0 ? 'bad' : '')}${kv('收款', money(t.recv), 'good')}${kv('买货', money(t.buy), '', t.buyQty ? `${t.buyQty} 片` : '')}${kv('付供应商、维修、费用', money(t.pay))}${t.cash ? kv('其他进出', money(t.cash), '', '投入、提领、其他收入') : ''}</div>
+      ${f.y ? h`<div class="card"><h3>每个月</h3><div class="cols y12" role="img" aria-label="每月卖货与收款">${rp.months.map(m => h`<div><div class="cb"><i class="rev" style="height:${(Math.max(0, m.sell) / mx * 100).toFixed(1)}%"></i><i class="pf" style="height:${(Math.max(0, m.recv) / mx * 100).toFixed(1)}%"></i></div><small>${+m.m.slice(5)}</small></div>`)}</div><p class="mut sm"><i class="sw rev"></i>卖货　<i class="sw pf"></i>收款</p><div class="scroll"><table class="stt yr"><thead><tr><th>月</th><th>卖货</th><th>退单</th><th>收款</th><th>月底未付</th><th>买货</th><th>盈利</th></tr></thead><tbody>${rp.months.filter(m => m.count || m.due).map(m => h`<tr><td><button class="lnk" data-a="month" data-v="${m.m}">${+m.m.slice(5)}月</button></td>${[m.sell, m.back, m.recv, m.due, m.buy, m.profit].map(v => h`<td>${nf(v)}</td>`)}</tr>`)}</tbody></table></div><p class="mut sm">点月份可以看那个月的明细，表格可以左右滑动。</p></div>` : ''}
+      <div class="card"><h3>客户统整</h3>${rp.customers.slice(0, 12).map(c => h`${kv(h`<a href="#customer-${c.id}">${c.name}</a>`, money(c.sell), '', `退单 ${money(c.back)} · 收款 ${money(c.recv)} · ${c.due < 0 ? `多付 ${money(-c.due)}` : `未付 ${money(c.due)}`}`)}${bar(c.sell, rp.customers[0].sell)}`)}${rp.customers.length > 12 ? h`<p class="mut sm">共 ${rp.customers.length} 位，全部在 Excel 里。</p>` : ''}</div>
+      ${rp.models.length ? h`<div class="card"><h3>型号统整</h3>${rp.models.slice(0, 10).map(m => h`${kv(m.name, `${m.qty} 片`, '', `${money(m.sell)}${m.backQty ? ` · 退回 ${m.backQty} 片${m.qty ? `（${pct(m.backQty / m.qty)}）` : ''}` : ''}`)}${bar(m.qty, rp.models[0].qty)}`)}${rp.models.length > 10 ? h`<p class="mut sm">共 ${rp.models.length} 个型号，全部在 Excel 里。</p>` : ''}</div>` : ''}
+      <h2>${f.y ? '全年' : '本月'}流水账</h2>${chips('', 'k', [['all', '全部'], ...Object.entries(KIND)])}${byDay.map(({ d, rs }) => h`<div class="card list" data-k="${d}"><div class="row"><h4><a href="#day-${d}">${+d.slice(5, 7)}月${+d.slice(8)}日</a></h4><span class="sp"></span><small>${rs.length} 笔</small></div>${rs.map(r => h`<a class="li" href="${r.href}"><span><b>${r.type}${r.who ? ' ' + r.who : ''}</b><small>${r.text}${r.qty ? ` · ${r.qty} 片` : ''}</small></span><b class="${r.k === 'recv' ? 'good' : r.v < 0 ? 'bad' : ''}">${money(r.v)}</b></a>`)}</div>`)}${rows.length ? '' : empty('没有这一类的纪录。')}${rows.length > f.n ? btn(`再显示一些（还有 ${rows.length - f.n} 笔）`, 'more', '', 'ghost') : ''}` : empty('这段时间还没有记账。')}</div>`;
+  },
+  acts: {
+    mode: v => { A.f.y = !!v; A.f.n = 60; render(); }, month: v => { Object.assign(A.f, { y: false, m: v, n: 60 }); render(); scrollTo(0, 0); }, more: () => { A.f.n += 100; render(); },
+    xlsx: () => { const rp = get(A.f); return saveFiles([{ name: rname(co(), rp.period) + '.xlsx', data: toXLSX(reportSheets(rp, co())), type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }]); },
+    img: () => { const rp = get(A.f), { t } = rp, foot = [[`卖货净额 ${money(t.net)}　收款 ${money(t.recv)}　买货 ${money(t.buy)}　付款支出 ${money(t.pay)}`], [`已实现盈利 ${money(t.profit)}　　期末客户未付 ${money(t.due)}${t.over ? `　　客户多付 ${money(t.over)}` : ''}`, 1], [`${t.noCost ? `有 ${t.noCost} 张导入的订单没有进价，盈利没有算进去。` : ''}内部使用，请不要转发给客户。`]], cs = rp.customers, C = [['客户', 22], ['片数', 9, 1], ['卖货', 15, 1], ['退单', 13, 1], ['收款', 15, 1], ['期末未付', 15, 1]], tot = k => nf(sum(cs, c => c[k])), crow = [...cs.slice(0, 80).map(c => ({ c: [c.name, nf(c.qty), nf(c.sell), nf(c.back), nf(c.recv), nf(Math.max(0, c.due))] })), { b: 1, c: ['合计', ...['qty', 'sell', 'back', 'recv'].map(tot), nf(t.due)] }];
+      const list = rp.year ? [sheetCanvas([rname(co(), rp.period), '每月统整', rp.period + '年'], [['月份', 8], ['卖货', 14, 1], ['退单', 12, 1], ['收款', 14, 1], ['买货', 14, 1], ['已实现盈利', 13, 1], ['月底未付', 14, 1]], [...rp.months.map(m => ({ c: [+m.m.slice(5) + '月', ...[m.sell, m.back, m.recv, m.buy, m.profit, m.due].map(nf)] })), { b: 1, c: ['全年', ...[t.sell, t.back, t.recv, t.buy, t.profit, t.due].map(nf)] }], foot)] : [];
+      list.push(sheetCanvas([rname(co(), rp.period), '客户统整', rp.year ? rp.period + '年' : mm(rp.period)], C, crow, foot)); return saveFiles(list.map((c, i) => ({ name: rname(co(), rp.period) + (list.length > 1 ? `-${i + 1}` : '') + '.png', data: Uint8Array.from(atob(c.toDataURL('image/png').split(',')[1]), x => x.charCodeAt(0)), type: 'image/png' }))); },
+  },
+};
+
+return {  };
+})();
+
+/* js/core/lock-default.js */
+const m20 = (() => {
 // 由 scripts/set-lock.mjs 产生；只有加盐杂凑值
 const DEFAULT_LOCK = {"salt":"74e262f3106719ea5ffaceee9faa0705","iter":600000,"hash":"50ca9dc654f0d25d6c0cc8b1ac0e69d042d8cd1f44a9c317a818cf2f5a36ae7d"};
 
@@ -3326,10 +3430,10 @@ return { DEFAULT_LOCK };
 })();
 
 /* js/core/lock.js */
-const m17 = (() => {
+const m19 = (() => {
 // 开启密码。程序里只有加盐杂凑值，没有明文密码；改过的密码只存在这台设备
 const { local } = m2;
-const { DEFAULT_LOCK } = m18;
+const { DEFAULT_LOCK } = m20;
 const K = 'pb-lock', T = 'pb-lock-try', hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 async function digest(account, password, salt, iter) {
   const S = crypto.subtle, te = new TextEncoder(), key = await S.importKey('raw', te.encode(account.trim().toUpperCase() + '\n' + password), 'PBKDF2', false, ['deriveBits']);
@@ -3350,7 +3454,7 @@ return { digest, verify, setLock, makeLock, changed, waitSec };
 })();
 
 /* js/core/rates.js */
-const m20 = (() => {
+const m22 = (() => {
 // 当日汇率：直接读取免费公开的市场汇率（每日更新，免申请、免密钥、不涉及任何银行账户）
 // 市场中间价 → 扣掉「银行差价」估算实际能换到的价格，差价在 makeRates() 依设定计算。
 const BANK_PAGE = 'https://www.icbc.com.cn/column/1438058341489590354.html'; // 仅供人工核对
@@ -3376,11 +3480,11 @@ return { fetchRates, BANK_PAGE, PROVIDERS, rateRecord };
 })();
 
 /* js/views/money.js */
-const m19 = (() => {
+const m21 = (() => {
 const { A, L, views, h, ic, go, render, toast, ask, cfg, fld, num, area, sel, chips, check, more, curSel, sym, btn, tag, kv, tone, empty, bar, ring } = m5;
 const { n, has, r2, money, signed, pct, sum, today, addDays, days, uid, stamp, timeCN, CUR_NAME } = m4;
 const { comparePlans, scenario, breakEvenRate, capitalCost, fxDiff } = m7;
-const { fetchRates, rateRecord, BANK_PAGE } = m20;
+const { fetchRates, rateRecord, BANK_PAGE } = m22;
 const { discBox, syncDisc, discOf, discResult, feeEditor, feeActs, feeList, shareOf, acctOpts, rateNow, rateNote, custName, delRec } = m10;
 const need = (ok, m) => { if (!ok) throw Error(m); };
 
@@ -3461,7 +3565,7 @@ return { updateRates };
 })();
 
 /* js/core/notify.js */
-const m22 = (() => {
+const m24 = (() => {
 const { money, pct } = m4;
 /** 内部提醒文字（含盈利，只给自己看） */
 function describe(n, L) {
@@ -3475,7 +3579,7 @@ return { describe };
 })();
 
 /* js/demo.js */
-const m23 = (() => {
+const m25 = (() => {
 // 示范资料：全部标记 demo: true，可一键清除。客户、供应商、金额皆为假设。
 const { addDays, stamp } = m4;
 const seedAccounts = () => [['acc-icbc', '中国工商银行', 'CNY'], ['acc-hsbc-usd', '香港汇丰银行（美元）', 'USD'], ['acc-hsbc-hkd', '香港汇丰银行（港币）', 'HKD'], ['acc-wechat', '微信支付', 'CNY'], ['acc-alipay', '支付宝', 'CNY'], ['acc-cash', '现金', 'CNY']].map(([id, name, currency], i) => ['account', { id, name, currency, opening: 0, ts: i + 1 }]);
@@ -3511,16 +3615,16 @@ return { demoItems, seedAccounts };
 })();
 
 /* js/views/system.js */
-const m21 = (() => {
+const m23 = (() => {
 const { A, L, views, acts, h, raw, ic, go, render, toast, ask, cfg, fld, num, area, sel, chips, check, more, btn, tag, kv, tile, tone, empty, bar, ring, saveFile, unreadCount } = m5;
 const { n, r2, money, signed, pct, sum, today, days, uid, dateCN, timeCN, CUR_NAME } = m4;
 const { reminders, TYPES } = m6;
-const { describe } = m22;
+const { describe } = m24;
 const { toXLSX, toCSV, parseCSV } = m15;
 const { allModels, findModels, pickModel, custName, delRec, SPECS } = m10;
-const { updateRates } = m19;
-const { demoItems } = m23;
-const { verify, setLock, waitSec } = m17;
+const { updateRates } = m21;
+const { demoItems } = m25;
+const { verify, setLock, waitSec } = m19;
 const need = (ok, m) => { if (!ok) throw Error(m); }, d1 = x => x == null ? '—' : Math.round(x) + ' 天';
 const PR = { loss: 0, zero: 1, cycle: 2, overdue: 3, erosion: 4 };
 const isDemo = () => [...A.store.recs.values()].some(r => !r.deleted && r.data.demo);
@@ -3537,7 +3641,7 @@ views.home = {
       ${backupDue()}<section class="hero main"><div class="big2"><div><span>可动用资金</span><b>${money(T.cash)}</b><small>${T.cashFx > .005 ? `含外币估值 ${money(T.cashFx)}` : '各账户现金合计'}</small></div><a href="#ar"><span>未收货款</span><b class="${T.ar ? 'est' : ''}">${money(T.ar)}</b><small>${X.O.filter(o => o.out > 0).length} 笔还没收</small></a></div>
         <a class="tied" href="#funds">${ring(T.tiedRatio, pct(T.tiedRatio, 0), '资金占用')}<div class="grow"><b>${T.capital ? T.tiedRatio > .5 ? '超过一半的本钱还在客户那里' : T.arCost ? '资金周转正常' : '没有本钱卡在客户那里' : '设定初始资金后，可以看占用比例'}</b><small>初始资金 ${money(T.capital)}，其中 ${money(T.arCost)} 已投入但还没收回</small></div>${ic('next')}</a></section>
       <section class="acts"><button class="do buy" data-a="go" data-v="buy">${ic('down')}<b>买货</b></button><button class="do sell" data-a="go" data-v="sell">${ic('up')}<b>卖货</b></button><button class="do coll" data-a="go" data-v="collect">${ic('cash')}<b>收钱</b></button></section>
-      <section class="acts2">${[['after', '售后退单', 'undo'], ['daybook', '拍流水账', 'cam'], ['statement', '对账单', 'doc']].map(([k, t, i]) => h`<button class="btn" data-a="go" data-v="${k}">${ic(i)}${t}</button>`)}</section>
+      <section class="acts2">${[['after', '售后退单', 'undo'], ['daybook', '拍流水账', 'cam'], ['statement', '客户对账单', 'doc'], ['report', '月年统整表', 'chart']].map(([k, t, i]) => h`<button class="btn" data-a="go" data-v="${k}">${ic(i)}${t}</button>`)}</section>
       ${blankS ? h`<section class="card"><h3>第一次使用</h3><p>先从「买货」开始记一笔，或载入示范资料看看每个画面长什么样。示范资料随时可以一键清除。</p><div class="acts3">${btn('导入旧对账单', 'go', 'importx')}${btn('载入示范资料', 'loadDemo')}${btn('设定初始资金', 'go', 'settings')}</div></section>` : ''}
       ${al.length ? h`<section class="card list alert"><div class="row"><h3>${ic('bell')}需要处理的收款提醒</h3><span class="sp"></span><button class="btn ghost sm" data-a="go" data-v="notifs">全部 ${al.length}</button></div>${one.slice(0, 3).map(noti)}</section>` : ''}
       <section><h2>本月成绩</h2><div class="tiles">${tile('本月营收', money(T.revenue), '', S.goalRevenue ? `目标的 ${pct(T.revenue / S.goalRevenue, 0)}` : '按成交计算', 'analysis')}${tile('本月实际已实现盈利', money(T.profit), tone(T.profit), '钱已经收到的部分', 'analysis')}${tile('尚未收款的预估盈利', money(T.pending), 'est', '收到后才算赚到', 'funds')}${tile('平均收款天数', d1(T.avgRecv), T.avgRecv > 45 ? 'bad' : '', '从出货到收钱', 'funds')}</div></section>
@@ -3554,10 +3658,10 @@ async function refreshNotifs() {
 views.notifs = { title: '通知中心', init: () => ({ s: 'new' }), render(f) { const X = L(), xs = (A.store.data().notif || []).filter(x => X.orders[x.orderId]).sort((a, b) => b.ts - a.ts), show = xs.filter(x => f.s === 'all' || !x.read && X.orders[x.orderId].out > 0); return h`<div class="stack">${chips('', 's', [['new', `未读 ${unreadCount()}`], ['all', '全部']])}<div class="card list">${show.map(noti)}${show.length ? '' : empty('没有需要处理的提醒。')}</div>${unreadCount() ? btn('全部标为已读', 'readAll', '', 'ghost') : ''}${btn('提醒与推播设定', 'go', 'settings', 'ghost')}</div>`; }, acts: { readAll: async () => { await A.store.save((A.store.data().notif || []).filter(x => !x.read).map(x => ['notif', { ...x, read: true }])); } } };
 
 /* ══ 工具 / 我的 ══ */
-const TOOLS = [['after', '售后退单', '换货补钱、退货、退回客户', 'undo'], ['daybook', '手写流水账', '拍照存档、每天核对', 'cam'], ['statement', '每月对账单', '导出 Excel 或图片', 'doc'], ['importx', '导入旧对账单', '读取档口对账单 Excel', 'up'], ['quote', '报价与让利试算', '让 3%、5% 各剩多少', 'tag'], ['compare', '收款币别与延后试算', '哪种币别收、晚收差多少', 'swap'], ['rates', '当日汇率与汇差', '每天自动更新', 'chart'], ['direct', '快速直出', '买来直接卖', 'truck'], ['pricecmp', '供应商比价', '实际成本谁最低', 'users'], ['funds', '资金去了哪里', '现金、库存、欠款', 'wallet'], ['analysis', '生意成绩', '营收、盈利、目标', 'chart'], ['transfer', '转账 / 换汇', '美元换成人民币', 'bank']];
+const TOOLS = [['report', '月年统整表', '整盘生意的流水账、月报、年报', 'chart'], ['after', '售后退单', '换货补钱、退货、退回客户', 'undo'], ['daybook', '手写流水账', '拍照存档、每天核对', 'cam'], ['statement', '每月对账单', '导出 Excel 或图片', 'doc'], ['importx', '导入旧对账单', '读取档口对账单 Excel', 'up'], ['quote', '报价与让利试算', '让 3%、5% 各剩多少', 'tag'], ['compare', '收款币别与延后试算', '哪种币别收、晚收差多少', 'swap'], ['rates', '当日汇率与汇差', '每天自动更新', 'chart'], ['direct', '快速直出', '买来直接卖', 'truck'], ['pricecmp', '供应商比价', '实际成本谁最低', 'users'], ['funds', '资金去了哪里', '现金、库存、欠款', 'wallet'], ['analysis', '生意成绩', '营收、盈利、目标', 'chart'], ['transfer', '转账 / 换汇', '美元换成人民币', 'bank']];
 const menu = xs => h`<div class="card list">${xs.map(([k, t, s, i]) => h`<a class="li" href="#${k}"><span class="mi">${ic(i)}<span><b>${t}</b><small>${s}</small></span></span>${ic('next')}</a>`)}</div>`;
 views.tools = { title: '进阶工具', render: () => menu(TOOLS) };
-views.me = { title: '我的', render: () => h`<div class="stack"><h1>我的</h1>${menu([['after', '售后退单', '换货补钱、退货、退回客户', 'undo'], ['daybook', '手写流水账', '拍照存档、每天核对', 'cam'], ['statement', '每月对账单', '导出 Excel 或图片', 'doc'], ['analysis', '生意成绩', '营收、盈利、目标', 'chart'], ['funds', '资金去了哪里', '现金、库存、欠款', 'wallet'], ['accounts', '我的账户', '余额、转账、换汇、支出', 'bank'], ['rates', '当日汇率', '汇差估算', 'swap'], ['suppliers', '供应商', '品质与比价', 'truck'], ['models', '手机型号库', `${allModels().length} 个型号`, 'phone']])}${menu([['login', '账号与同步', A.api?.user?.email || (A.api ? '尚未登录，资料只在这台设备' : '资料只在这台设备'), 'cloud'], ['backup', '备份与导出', 'Excel、CSV、JSON', 'save'], ['settings', '设定', '初始资金、提醒、推播、目标', 'cog'], ['logs', '修改与删除纪录', '可以恢复误删的资料', 'clock'], ['help', '使用说明', '这些数字怎么算的', 'doc']])}</div>` };
+views.me = { title: '我的', render: () => h`<div class="stack"><h1>我的</h1>${menu([['report', '月年统整表', '整盘生意的流水账、月报、年报', 'chart'], ['after', '售后退单', '换货补钱、退货、退回客户', 'undo'], ['daybook', '手写流水账', '拍照存档、每天核对', 'cam'], ['statement', '每月对账单', '导出 Excel 或图片', 'doc'], ['analysis', '生意成绩', '营收、盈利、目标', 'chart'], ['funds', '资金去了哪里', '现金、库存、欠款', 'wallet'], ['accounts', '我的账户', '余额、转账、换汇、支出', 'bank'], ['rates', '当日汇率', '汇差估算', 'swap'], ['suppliers', '供应商', '品质与比价', 'truck'], ['models', '手机型号库', `${allModels().length} 个型号`, 'phone']])}${menu([['login', '账号与同步', A.api?.user?.email || (A.api ? '尚未登录，资料只在这台设备' : '资料只在这台设备'), 'cloud'], ['backup', '备份与导出', 'Excel、CSV、JSON', 'save'], ['settings', '设定', '初始资金、提醒、推播、目标', 'cog'], ['logs', '修改与删除纪录', '可以恢复误删的资料', 'clock'], ['help', '使用说明', '这些数字怎么算的', 'doc']])}</div>` };
 
 /* ══ 分析 ══ */
 views.analysis = {
@@ -3680,7 +3784,7 @@ views.help = { title: '使用说明', tab: 'me', render: () => h`<div class="sta
   ['汇差怎么算', ['没收款时：（现在汇率 − 成交汇率）× 未收外币，是估算。', '参考汇率 = 公开市场价扣掉银行差价（可在「当日汇率」调整）。', '换汇时填银行实际给您的金额，系统就用真实数字。']],
   ['两个「资金」不一样', ['未收货款：客户要付的总额，包含盈利。', '已投入未收回：未收货款里属于本钱的部分，资金占用比例用这个算。']],
   ['颜色', ['绿色：盈利或正常。红色：亏损、逾期。橘色：预估或还没结算。旁边都有文字说明。']],
-  ['加到手机主屏幕', ['iPhone：用 Safari 打开 → 分享 → 添加到主屏幕。', 'Android：用 Chrome 打开 → 菜单 → 添加到主屏幕。']]].map(([t, xs]) => h`<div class="card"><h3>${t}</h3><ul>${xs.map(x => h`<li>${x}</li>`)}</ul></div>`)}<p class="mut sm">屏幕生意管家 V1.3</p></div>` };
+  ['加到手机主屏幕', ['iPhone：用 Safari 打开 → 分享 → 添加到主屏幕。', 'Android：用 Chrome 打开 → 菜单 → 添加到主屏幕。']]].map(([t, xs]) => h`<div class="card"><h3>${t}</h3><ul>${xs.map(x => h`<li>${x}</li>`)}</ul></div>`)}<p class="mut sm">屏幕生意管家 V1.5</p></div>` };
 
 return { refreshNotifs, tables, theme };
 })();
@@ -3692,9 +3796,9 @@ const { Api } = m2;
 const { Store } = m3;
 const { today } = m4;
 const { A, bind, cfg, open, render, toast, views } = m5;
-const { verify, waitSec } = m17;
-const { updateRates } = m19;const { refreshNotifs, theme } = m21;
-const { seedAccounts, demoItems } = m23;
+const { verify, waitSec } = m19;
+const { updateRates } = m21;const { refreshNotifs, theme } = m23;
+const { seedAccounts, demoItems } = m25;
 
 A.config = CONFIG; const PREVIEW = !!window.PB_PREVIEW;
 A.api = CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY ? new Api({ url: CONFIG.SUPABASE_URL.replace(/\/$/, ''), key: CONFIG.SUPABASE_ANON_KEY }) : null;
